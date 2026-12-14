@@ -53,6 +53,9 @@ const TR=new Map(), AUTO=new Map();
 const $=id=>document.getElementById(id);
 const detail=$("detail"), panels=$("panels"), status=$("status");
 let selected=null;
+let localOnly=false;
+try{const incoming=sessionStorage.getItem("jie-reader-text");if(incoming!==null){sessionStorage.removeItem("jie-reader-text");$("input").value=incoming;localOnly=true;}}catch(e){}
+const opt=document.createElement("label");opt.className="note";const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=!localOnly;opt.append(toggle,document.createTextNode(" Traduction automatique via MyMemory (envoi des phrases au service externe)"));$("input").after(opt);toggle.onchange=()=>{localOnly=!toggle.checked;render()};
 
 Promise.all(Array.from({length:43},(_,i)=>fetch("lexique-"+(i+1)+".jsonl").then(r=>r.text()))).then(texts=>{
   const d={};
@@ -94,7 +97,7 @@ async function translateSentence(zh){
   }catch(e){return null}
 }
 function gloss(zh){
-  return segment(zh).map(x=>x.w?LEX[x.w][1]:null).filter(Boolean).join(" · ");
+  return segment(zh).map(x=>x.w&&LEX[x.w]?LEX[x.w][1]:null).filter(Boolean).join(" · ");
 }
 function choose(w,btn){
   if(selected)selected.classList.remove("active");
@@ -149,7 +152,7 @@ function render(){
     else if(AUTO.get(zh))setFr(AUTO.get(zh),true);
     else{
       setFr(gloss(zh),true);
-      translateSentence(zh).then(t=>{
+      if(!localOnly)translateSentence(zh).then(t=>{
         if(t&&!TR.has(zh)){AUTO.set(zh,t);if(fr.dataset.zh===zh&&!fr.dataset.touched)setFr(t,true)}
         else if(!t)status.textContent="Traduction automatique indisponible : glose du dictionnaire affichée (le dictionnaire complet reste cliquable mot par mot).";
       });
