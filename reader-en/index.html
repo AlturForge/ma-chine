@@ -18,6 +18,7 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 .don{margin-top:26px;background:var(--soft);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;font-size:.92rem}
 .qrwrap{margin:12px 0}.qrwrap img{max-width:230px;border:1px solid var(--border);border-radius:8px;background:#fff}
 .reader-title{font:normal clamp(1.45rem,5.4vw,2.5rem)/1.2 Georgia,serif;margin:0 0 10px}.reader-title span{display:inline-block}.reader-setup{margin-top:0;padding:12px 14px}.reader-setup .actions:first-child{margin:0}.reader-setup .go{min-height:44px}.reader-setup #read-help{margin:7px 0 9px;line-height:1.4;color:var(--ink)}@media(max-width:520px){main{padding-top:12px}.reader-title{margin-bottom:8px}.reader-setup{padding:10px 12px}}
+.card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.vocab-entry{padding:9px 0;border-bottom:1px solid var(--border)}.vocab-entry p{margin:4px 0;overflow-wrap:anywhere}.vocab-entry [lang]{font-size:1.2rem}.vocab-entry:last-child{border-bottom:0}.cards-link{color:var(--accent);font-size:.88rem}#cards-share[hidden]{display:none}
 </style></head><body><main><h1 class="reader-title">Chinese Text Reader <span lang="zh">· 中文阅读器</span></h1>
 
 <div class="panel reader-setup">
@@ -30,11 +31,19 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 <button class="ghost" id="btnSave">💾 Save this text</button>
 <span class="status" id="status"></span>
 </div>
-<div class="note" id="translation-options"><a href="#translation-note" aria-label="About sentence translation">ⓘ</a></div></div>
+<div class="note" id="translation-options"><a href="#translation-note" aria-label="About sentence translation">ⓘ</a> · <a class="cards-link" href="#my-cards">My flashcards</a></div></div>
 
 <div class="sticky" role="region" aria-label="Word details" aria-live="polite" id="detail"><p class="empty">Tap a word in the text to see its details here.</p></div>
 
 <div id="panels"></div>
+
+<section class="panel" id="my-cards" aria-labelledby="cards-heading">
+<h2 id="cards-heading">My Chinese flashcards</h2>
+<p class="note">Cards stay in this browser. To add a copy to AnkiDroid, tap Share, select AnkiDroid if it appears, then confirm the import. Otherwise, use the CSV export.</p>
+<div class="card-actions"><button class="ghost" id="cards-share" type="button" hidden disabled>Share to AnkiDroid</button><button class="ghost" id="cards-export" type="button" disabled>Export cards (CSV)</button><span id="cards-status" class="status" role="status"></span></div>
+<div id="cards-list"></div>
+<p class="note">Flashcards inspired by Condorito’s browser extension.</p>
+</section>
 
 <div class="panel"><h2>My saved texts · 我的文本</h2>
 <p class="note">Saved in this browser on your device. No account required.</p>
@@ -118,13 +127,13 @@ $("input").addEventListener("input",()=>{if(!LEX&&$("input").value.trim())loadDi
 if($("input").value.trim())loadDictionary();
 
 const isHz=c=>/[\u3400-\u9fff\uf900-\ufaff]/.test(c);
-function segment(text){
+function segment(text,granularity=mode){
   const out=[];let i=0,buf="";
   const flush=()=>{if(buf){out.push({t:buf});buf=""}};
   while(i<text.length){
     if(!isHz(text[i])){buf+=text[i];i++;continue}
     flush();
-    if(mode==="char"){out.push({w:text[i]});i++;continue}
+    if(granularity==="char"){out.push({w:text[i]});i++;continue}
     let m=null;
     const lim=Math.min(MAXLEN,text.length-i);
     for(let n=lim;n>1;n--){const k=text.slice(i,i+n);if(LEX[k]){m=k;break;}}
@@ -150,6 +159,137 @@ async function translateSentence(zh){
 function gloss(zh){
   return segment(zh).map(x=>x.w&&LEX[x.w]?LEX[x.w][1]:null).filter(Boolean).join(" · ");
 }
+const CARDS_KEY="alturlab-reader-en-cards-v1";
+const cardsStatus=$("cards-status"), cardsShare=$("cards-share");
+const CARD_FILENAME="chinese-flashcards.csv";
+const CARD_FILE_TYPE="text/csv";
+function supportsCardShare(){
+  try{
+    return typeof navigator.share==="function" && typeof navigator.canShare==="function" &&
+      navigator.canShare({files:[new File(["#separator:Comma\n"],CARD_FILENAME,{type:CARD_FILE_TYPE})]});
+  }catch(e){return false}
+}
+cardsShare.hidden=!supportsCardShare();
+function readCards(){
+  const raw=localStorage.getItem(CARDS_KEY);
+  const cards=raw===null?[]:JSON.parse(raw);
+  if(!Array.isArray(cards))throw new Error("Invalid cards");
+  return cards;
+}
+function writeCards(cards){
+  localStorage.setItem(CARDS_KEY,JSON.stringify(cards));
+}
+function renderCards(){
+  const list=$("cards-list");list.replaceChildren();
+  const exportButton=$("cards-export");exportButton.disabled=true;cardsShare.disabled=true;
+  let cards;
+  try{cards=readCards()}catch(e){cardsStatus.textContent="Flashcards are not available in this browser.";return}
+  exportButton.disabled=cards.length===0;cardsShare.disabled=cards.length===0;
+  if(!cards.length){
+    const empty=document.createElement("p");empty.className="note";empty.textContent="No flashcards saved yet.";list.append(empty);
+  }
+  for(const card of cards){
+    const row=document.createElement("div");row.className="vocab-entry";
+    const han=document.createElement("strong");han.lang="zh-CN";han.textContent=card.zh;
+    const py=document.createElement("p");py.className="note";py.textContent=card.pinyin;
+    const fr=document.createElement("p");fr.textContent=card.en;
+    const del=document.createElement("button");del.type="button";del.className="ghost";del.textContent="Delete";
+    del.setAttribute("aria-label","Delete the flashcard "+card.zh);
+    del.onclick=()=>{
+      if(!confirm("Delete the flashcard “"+card.zh+"”?"))return;
+      try{writeCards(readCards().filter(c=>c.zh!==card.zh));renderCards();cardsStatus.textContent="Flashcard deleted."}
+      catch(e){cardsStatus.textContent="Could not delete the flashcard."}
+    };
+    row.append(han,py,fr,del);list.append(row);
+  }
+}
+function cardControls(label, getCard){
+  const row=document.createElement("div");row.className="card-actions";
+  const button=document.createElement("button");button.type="button";button.className="ghost";button.textContent=label;
+  const result=document.createElement("span");result.className="status";result.setAttribute("role","status");
+  button.onclick=()=>{
+    try{
+      const card=getCard();
+      const cards=readCards();
+      const idx=cards.findIndex(c=>c.zh===card.zh);
+      if(idx>=0)cards[idx]=card;else cards.unshift(card);
+      writeCards(cards);renderCards();
+      result.textContent=idx>=0?"Flashcard updated.":"Flashcard saved.";
+    }catch(e){result.textContent="Could not save the flashcard in this browser."}
+  };
+  row.append(button,result);
+  return row;
+}
+function vocabularyCards(zh){
+  const seen=new Set(), words=[];
+  for(const {w} of segment(zh,"word")){
+    const entry=w&&Object.hasOwn(LEX,w)&&LEX[w];
+    if(!entry||!entry[1]?.trim()||seen.has(w))continue;
+    seen.add(w);
+    words.push({zh:w,pinyin:entry[0],en:entry[1]});
+  }
+  return words;
+}
+function addNewCards(words){
+  const cards=readCards(), seen=new Set(cards.map(c=>c.zh)), added=[];
+  for(const card of words){
+    if(seen.has(card.zh))continue;
+    seen.add(card.zh);added.push(card);
+  }
+  if(added.length)writeCards([...added,...cards]);
+  return added.length;
+}
+function addWordsControl(row,zh){
+  const button=document.createElement("button");button.type="button";button.className="ghost";
+  button.textContent="Save words as separate cards";
+  const result=document.createElement("span");result.className="status";result.setAttribute("role","status");
+  button.onclick=()=>{
+    try{
+      const words=vocabularyCards(zh);
+      if(!words.length){result.textContent="No words found in the dictionary.";return}
+      const added=addNewCards(words);
+      renderCards();
+      result.textContent=added===0?"These words are already in your flashcards.":added===1?"1 new word card saved.":added+" new word cards saved.";
+    }catch(e){result.textContent="Could not save the flashcards in this browser."}
+  };
+  row.insertBefore(button,row.firstElementChild.nextSibling);row.append(result);
+}
+function cardCsvField(value){
+  let t=String(value??"");
+  // Prevent spreadsheet applications from interpreting fields as formulas.
+  if(/^[\t\r\n]|^\s*[=+@-]/.test(t))t="'"+t;
+  return '"'+t.replace(/"/g,'""')+'"';
+}
+function cardCsv(cards){
+  const lines=["#separator:Comma","#html:false","#columns:Chinese,Pinyin,English"];
+  for(const c of cards)lines.push([c.zh,c.pinyin,c.en].map(cardCsvField).join(","));
+  return lines.join("\r\n")+"\r\n";
+}
+cardsShare.onclick=async()=>{
+  try{
+    const cards=readCards();if(!cards.length)return;
+    const data={files:[new File([cardCsv(cards)],CARD_FILENAME,{type:CARD_FILE_TYPE})]};
+    if(!navigator.canShare(data)){
+      cardsStatus.textContent="Sharing is unavailable here. Use Export cards (CSV) instead.";
+      return;
+    }
+    cardsStatus.textContent="";
+    await navigator.share(data);
+    cardsStatus.textContent="To add the cards, confirm the import in AnkiDroid.";
+  }catch(e){
+    if(e?.name!=="AbortError")cardsStatus.textContent="Could not share the cards. Use Export cards (CSV) instead.";
+  }
+};
+$("cards-export").onclick=()=>{
+  try{
+    const cards=readCards();if(!cards.length)return;
+    const url=URL.createObjectURL(new Blob([cardCsv(cards)],{type:CARD_FILE_TYPE+";charset=utf-8"}));
+    const a=document.createElement("a");a.href=url;a.download=CARD_FILENAME;
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    cardsStatus.textContent="CSV download started.";
+  }catch(e){cardsStatus.textContent="Could not export the flashcards."}
+};
+window.addEventListener("storage",ev=>{if(ev.key===CARDS_KEY||ev.key===null)renderCards()});
 function choose(w,btn){
   if(selected)selected.classList.remove("active");
   selected=btn;btn.classList.add("active");
@@ -167,6 +307,7 @@ function choose(w,btn){
     det.textContent="Character by character: "+[...w].map(c=>LEX[c]?c+" "+LEX[c][0]:c).join(" · ");
     detail.append(det);
   }
+  if(LEX[w])detail.append(cardControls("Save this word as a card",()=>({zh:w,pinyin:LEX[w][0],en:LEX[w][1]})));
 }
 function speak(t){
   try{
@@ -209,8 +350,16 @@ function render(){
         else if(!t)status.textContent="Translation unavailable. Dictionary glosses are shown instead; you can still tap each word.";
       });
     }
-    fr.addEventListener("input",()=>{fr.dataset.touched="1";const first=fr.firstChild;TR.set(zh,(first&&first.nodeType===3?first.textContent:(first&&first.textContent)||"").trim())});
-    sec.append(h,p,fr);panels.append(sec);
+    fr.addEventListener("input",()=>{fr.dataset.touched="1";TR.set(zh,fr.innerText.trim())});
+    sec.append(h,p,fr);
+    if([...zh].some(isHz)){
+      const controls=cardControls("Save this sentence as a card",()=>({
+        zh,pinyin:segment(zh).map(x=>x.w?(LEX[x.w]?.[0]||x.w):(x.t||"").trim()).filter(Boolean).join(" "),
+        en:fr.innerText.trim()
+      }));
+      addWordsControl(controls,zh);sec.append(controls);
+    }
+    panels.append(sec);
   });
 }
 const readFeedback=$("reader-feedback"), stopButton=$("btnStop");
@@ -301,4 +450,5 @@ $("btnSave").onclick=()=>{
   status.textContent="Text saved on this device.";
 };
 renderSaved();
+renderCards();
 </script></body></html>
