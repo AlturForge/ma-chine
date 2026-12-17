@@ -1,0 +1,18 @@
+CC-CEDICT dictionary for the AlturLab Chinese Text Reader
+Published by MDBG; maintained by the CC-CEDICT community.
+Based on CEDICT, copyright (C) 1997, 1998 Paul Andrew Denisowski.
+
+Source: https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+Snapshot: 2026-12-15T21:47:50Z, 125,591 source entries.
+License: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The original UTF-8 gzip download is split byte-for-byte into the 17
+files in dict/, ordered 00 through 16. Concatenate the files in that
+order to recover the unmodified original archive.
+SHA-256 of the concatenated gzip archive:
+7c0cd568f6c5679328628d708895025af65af57ae93ef7ce2c0935f359628506
+
+For display, the reader indexes both writing systems, converts numeric
+pinyin tones to diacritics, and groups multiple readings by headword.
+CC-CEDICT data and any adaptations of the data are licensed CC BY-SA 4.0.

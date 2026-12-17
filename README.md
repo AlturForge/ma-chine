@@ -2,11 +2,11 @@
 
 ## Liseur chinois / Chinese Text Reader
 
-**[Ouvrir le lecteur / Open the reader](https://alturforge.github.io/ma-chine/liseur/)**
+**[Liseur français](https://alturforge.github.io/ma-chine/liseur/) · [English reader](https://alturforge.github.io/ma-chine/reader-en/)**
 
 Collez votre propre texte chinois. Écoutez-le en mandarin si votre appareil dispose d’une voix compatible, puis touchez les mots pour voir le pinyin et leur définition française. La traduction des phrases est facultative et modifiable.
 
-Paste any Chinese text to display it with clickable words, pinyin, and French dictionary definitions. Listen to the full text in Mandarin if your device has a compatible voice. This edition is currently in French.
+Paste any Chinese text to display it with clickable words, pinyin, and English dictionary definitions. Listen to the full text in Mandarin if your device has a compatible voice. The French and English editions are separate pages and each loads only its own dictionary.
 
 ## Ma Chine : le premier chapitre
 
