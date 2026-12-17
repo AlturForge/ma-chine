@@ -21,8 +21,8 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 </style></head><body><main><h1 class="reader-title">Liseur chinois <span lang="zh">· 中文阅读器</span></h1>
 
 <div class="panel reader-setup">
-<div class="actions"><button class="go" id="btnGo" aria-describedby="read-help">📖 Lire le texte</button></div>
-<p class="note" id="read-help">Collez votre texte chinois, puis touchez « Lire le texte ». Il s’affiche <strong>plus bas sur la page</strong>. Touchez un mot pour voir son pinyin et son sens.</p>
+<div class="actions"><button class="go" id="btnGo" aria-describedby="read-help">🔊 Lire le texte</button><button class="ghost" id="btnStop" type="button" hidden>Arrêter</button><span class="status" id="reader-feedback" role="status"></span></div>
+<p class="note" id="read-help">Collez votre texte chinois, puis touchez « Lire le texte » pour l’écouter. La version interactive apparaît <strong>plus bas sur la page</strong> : touchez un mot pour voir son pinyin et son sens.</p>
 <textarea id="input" aria-label="Votre texte chinois" placeholder="Collez ou tapez un texte chinois ici…">你好！我很高兴认识你。今天天气很好，我们一起去公园散步吧。</textarea>
 <div class="actions">
 <button class="ghost" id="btnWord">Mot par mot</button>
@@ -120,6 +120,7 @@ function choose(w,btn){
 function speak(t){
   try{
     if(!("speechSynthesis" in window))return;
+    endReading();
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(t.replace(/[。！？，、；]/g," "));
     u.lang="zh-CN";
@@ -161,7 +162,66 @@ function render(){
     sec.append(h,p,fr);panels.append(sec);
   });
 }
-$("btnGo").onclick=render;
+const readFeedback=$("reader-feedback"), stopButton=$("btnStop");
+let readingId=0, currentSpeech=null;
+
+function endReading(message=""){
+  readingId++;
+  currentSpeech=null;
+  stopButton.hidden=true;
+  readFeedback.textContent=message;
+}
+
+function readAloud(){
+  const input=$("input"), text=input.value.trim();
+  if(!text){
+    readFeedback.textContent="Collez d’abord un texte chinois.";
+    input.focus();
+    return;
+  }
+  render();
+  if(!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance!=="function"){
+    endReading("La lecture audio n’est pas disponible dans ce navigateur.");
+    return;
+  }
+  const engine=window.speechSynthesis;
+  endReading();
+  const id=readingId;
+  engine.cancel();
+  const voices=engine.getVoices();
+  const mandarin=voices.filter(v=>/^(?:cmn(?:-|$)|zh(?:$|-(?:CN|SG|TW|Hans|Hant)(?:-|$)))/i.test(v.lang)&&!/canton|yue/i.test(v.name));
+  const voice=mandarin.find(v=>v.localService&&/^(?:zh|cmn)(?:-Hans)?-CN$/i.test(v.lang))||mandarin.find(v=>v.localService)||mandarin.find(v=>/^(?:zh|cmn)(?:-Hans)?-CN$/i.test(v.lang))||mandarin[0];
+  const parts=splitSentences(text).flatMap(line=>line.match(/.{1,90}/gu)||[]).filter(part=>part.trim());
+  let next=0;
+  function playNext(){
+    if(id!==readingId)return;
+    if(next>=parts.length){endReading();return;}
+    const utterance=new SpeechSynthesisUtterance(parts[next++]);
+    if(voice)utterance.voice=voice;
+    utterance.lang=voice?.lang||"zh-CN";
+    utterance.rate=0.90;
+    utterance.onstart=()=>{if(id===readingId)readFeedback.textContent="Lecture en cours…";};
+    utterance.onend=playNext;
+    utterance.onerror=(event)=>{
+      if(id!==readingId)return;
+      if(event.error==="canceled" || event.error==="interrupted"){endReading();return;}
+      endReading(["language-unavailable","voice-unavailable","synthesis-unavailable"].includes(event.error)
+        ?"Aucune voix mandarin disponible. Vérifiez la synthèse vocale de votre appareil."
+        :"La lecture audio n’a pas démarré. Vérifiez le son et la voix mandarin de votre appareil, puis réessayez.");
+    };
+    currentSpeech=utterance;
+    try { engine.speak(utterance); }
+    catch { endReading("Impossible de lancer la lecture audio dans ce navigateur."); }
+  }
+  stopButton.hidden=false;
+  readFeedback.textContent="Démarrage de la lecture…";
+  playNext();
+}
+$("btnGo").onclick=readAloud;
+stopButton.onclick=()=>{
+  endReading("Lecture arrêtée.");
+  window.speechSynthesis?.cancel();
+};
 $("btnWord").onclick=()=>{mode="word";render()};
 $("btnChar").onclick=()=>{mode="char";render()};
 
