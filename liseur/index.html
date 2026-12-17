@@ -18,6 +18,7 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 .don{margin-top:26px;background:var(--soft);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;font-size:.92rem}
 .qrwrap{margin:12px 0}.qrwrap img{max-width:230px;border:1px solid var(--border);border-radius:8px;background:#fff}
 .reader-title{font:normal clamp(1.45rem,5.4vw,2.5rem)/1.2 Georgia,serif;margin:0 0 10px}.reader-title span{display:inline-block}.reader-setup{margin-top:0;padding:12px 14px}.reader-setup .actions:first-child{margin:0}.reader-setup .go{min-height:44px}.reader-setup #read-help{margin:7px 0 9px;line-height:1.4;color:var(--ink)}@media(max-width:520px){main{padding-top:12px}.reader-title{margin-bottom:8px}.reader-setup{padding:10px 12px}}
+.card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.vocab-entry{padding:9px 0;border-bottom:1px solid var(--border)}.vocab-entry p{margin:4px 0;overflow-wrap:anywhere}.vocab-entry [lang]{font-size:1.2rem}.vocab-entry:last-child{border-bottom:0}.cards-link{color:var(--accent);font-size:.88rem}
 </style></head><body><main><h1 class="reader-title">Liseur chinois <span lang="zh">· 中文阅读器</span></h1>
 
 <div class="panel reader-setup">
@@ -30,11 +31,19 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 <button class="ghost" id="btnSave">💾 Enregistrer ce texte</button>
 <span class="status" id="status"></span>
 </div>
-<div class="note" id="translation-options"><a href="#translation-note" aria-label="Détails sur la traduction des phrases">ⓘ</a></div></div>
+<div class="note" id="translation-options"><a href="#translation-note" aria-label="Détails sur la traduction des phrases">ⓘ</a> · <a class="cards-link" href="#mes-cartes">Mes cartes</a></div></div>
 
 <div class="sticky" role="region" aria-label="Fiche de vocabulaire" aria-live="polite" id="detail"><p class="empty">Touchez un mot dans le texte pour ouvrir sa fiche ici.</p></div>
 
 <div id="panels"></div>
+
+<section class="panel" id="mes-cartes" aria-labelledby="cards-heading">
+<h2 id="cards-heading">Mes cartes de chinois</h2>
+<p class="note">Les cartes restent dans ce navigateur. Pour les transférer sur un autre appareil ou les importer dans Anki, exportez le fichier CSV.</p>
+<div class="card-actions"><button class="ghost" id="cards-export" type="button" disabled>Exporter les cartes (CSV)</button><span id="cards-status" class="status" role="status"></span></div>
+<div id="cards-list"></div>
+<p class="note">Fonction de cartes inspirée de l’extension de Condorito.</p>
+</section>
 
 <div class="panel"><h2>Mes textes enregistrés · 我的文本</h2>
 <p class="note">Enregistrés sur votre appareil (stockage local du navigateur) : aucun compte, aucun envoi de vos textes.</p>
@@ -100,6 +109,76 @@ async function translateSentence(zh){
 function gloss(zh){
   return segment(zh).map(x=>x.w&&LEX[x.w]?LEX[x.w][1]:null).filter(Boolean).join(" · ");
 }
+const CARDS_KEY="alturlab-liseur-fr-cartes-v1";
+const cardsStatus=$("cards-status");
+function readCards(){
+  const raw=localStorage.getItem(CARDS_KEY);
+  const cards=raw===null?[]:JSON.parse(raw);
+  if(!Array.isArray(cards))throw new Error("Invalid cards");
+  return cards;
+}
+function writeCards(cards){
+  localStorage.setItem(CARDS_KEY,JSON.stringify(cards));
+}
+function renderCards(){
+  const list=$("cards-list");list.replaceChildren();
+  const exportButton=$("cards-export");exportButton.disabled=true;
+  let cards;
+  try{cards=readCards()}catch(e){cardsStatus.textContent="Les cartes ne sont pas accessibles dans ce navigateur.";return}
+  exportButton.disabled=cards.length===0;
+  if(!cards.length){
+    const empty=document.createElement("p");empty.className="note";empty.textContent="Aucune carte enregistrée.";list.append(empty);
+  }
+  for(const card of cards){
+    const row=document.createElement("div");row.className="vocab-entry";
+    const han=document.createElement("strong");han.lang="zh-CN";han.textContent=card.zh;
+    const py=document.createElement("p");py.className="note";py.textContent=card.pinyin;
+    const fr=document.createElement("p");fr.textContent=card.fr;
+    const del=document.createElement("button");del.type="button";del.className="ghost";del.textContent="Supprimer";
+    del.setAttribute("aria-label","Supprimer la carte "+card.zh);
+    del.onclick=()=>{
+      if(!confirm("Supprimer la carte « "+card.zh+" » ?"))return;
+      try{writeCards(readCards().filter(c=>c.zh!==card.zh));renderCards();cardsStatus.textContent="Carte supprimée."}
+      catch(e){cardsStatus.textContent="Impossible de supprimer la carte."}
+    };
+    row.append(han,py,fr,del);list.append(row);
+  }
+}
+function cardControls(label, getCard){
+  const row=document.createElement("div");row.className="card-actions";
+  const button=document.createElement("button");button.type="button";button.className="ghost";button.textContent=label;
+  const result=document.createElement("span");result.className="status";result.setAttribute("role","status");
+  button.onclick=()=>{
+    try{
+      const card=getCard();
+      const cards=readCards();
+      const idx=cards.findIndex(c=>c.zh===card.zh);
+      if(idx>=0)cards[idx]=card;else cards.unshift(card);
+      writeCards(cards);renderCards();
+      result.textContent=idx>=0?"Carte mise à jour.":"Carte enregistrée.";
+    }catch(e){result.textContent="Impossible d’enregistrer la carte dans ce navigateur."}
+  };
+  row.append(button,result);
+  return row;
+}
+function cardCsvField(value){
+  let t=String(value??"");
+  // Neutraliser les champs interprétables comme des formules dans un tableur.
+  if(/^[\t\r\n]|^\s*[=+@-]/.test(t))t="'"+t;
+  return '"'+t.replace(/"/g,'""')+'"';
+}
+$("cards-export").onclick=()=>{
+  try{
+    const cards=readCards();if(!cards.length)return;
+    const lines=["#separator:Comma","#html:false","#columns:Chinois,Pinyin,Français"];
+    for(const c of cards)lines.push([c.zh,c.pinyin,c.fr].map(cardCsvField).join(","));
+    const url=URL.createObjectURL(new Blob([lines.join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}));
+    const a=document.createElement("a");a.href=url;a.download="cartes-chinois.csv";
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    cardsStatus.textContent="Export CSV lancé.";
+  }catch(e){cardsStatus.textContent="Impossible d’exporter les cartes."}
+};
+window.addEventListener("storage",ev=>{if(ev.key===CARDS_KEY||ev.key===null)renderCards()});
 function choose(w,btn){
   if(selected)selected.classList.remove("active");
   selected=btn;btn.classList.add("active");
@@ -117,6 +196,7 @@ function choose(w,btn){
     det.textContent="Caractère par caractère : "+[...w].map(c=>LEX[c]?c+" "+LEX[c][0]:c).join(" · ");
     detail.append(det);
   }
+  if(LEX[w])detail.append(cardControls("Enregistrer ce mot en carte",()=>({zh:w,pinyin:LEX[w][0],fr:LEX[w][1]})));
 }
 function speak(t){
   try{
@@ -159,8 +239,13 @@ function render(){
         else if(!t)status.textContent="Traduction automatique indisponible : glose du dictionnaire affichée (le dictionnaire complet reste cliquable mot par mot).";
       });
     }
-    fr.addEventListener("input",()=>{fr.dataset.touched="1";const first=fr.firstChild;TR.set(zh,(first&&first.nodeType===3?first.textContent:(first&&first.textContent)||"").trim())});
-    sec.append(h,p,fr);panels.append(sec);
+    fr.addEventListener("input",()=>{fr.dataset.touched="1";TR.set(zh,fr.innerText.trim())});
+    sec.append(h,p,fr);
+    if([...zh].some(isHz))sec.append(cardControls("Enregistrer cette phrase en carte",()=>({
+      zh,pinyin:segment(zh).map(x=>x.w?(LEX[x.w]?.[0]||x.w):(x.t||"").trim()).filter(Boolean).join(" "),
+      fr:fr.innerText.trim()
+    })));
+    panels.append(sec);
   });
 }
 const readFeedback=$("reader-feedback"), stopButton=$("btnStop");
@@ -251,4 +336,5 @@ $("btnSave").onclick=()=>{
   status.textContent="Texte enregistré sur cet appareil.";
 };
 renderSaved();
+renderCards();
 </script></body></html>
