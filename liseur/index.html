@@ -77,13 +77,13 @@ Promise.all(Array.from({length:43},(_,i)=>fetch("lexique-"+(i+1)+".jsonl").then(
 }).catch(()=>$("status").textContent="Impossible de charger le lexique (ouvrez la page depuis le dossier complet).");
 
 const isHz=c=>/[\u3400-\u9fff\uf900-\ufaff]/.test(c);
-function segment(text){
+function segment(text,granularity=mode){
   const out=[];let i=0,buf="";
   const flush=()=>{if(buf){out.push({t:buf});buf=""}};
   while(i<text.length){
     if(!isHz(text[i])){buf+=text[i];i++;continue}
     flush();
-    if(mode==="char"){out.push({w:text[i]});i++;continue}
+    if(granularity==="char"){out.push({w:text[i]});i++;continue}
     let m=null;
     const lim=Math.min(MAXLEN,text.length-i);
     for(const k of sortedKeys){if(k.length>lim)continue;if(text.startsWith(k,i)){m=k;break}}
@@ -169,6 +169,40 @@ function cardControls(label, getCard){
   };
   row.append(button,result);
   return row;
+}
+function vocabularyCards(zh){
+  const seen=new Set(), words=[];
+  for(const {w} of segment(zh,"word")){
+    const entry=w&&Object.hasOwn(LEX,w)&&LEX[w];
+    if(!entry||!entry[1]?.trim()||seen.has(w))continue;
+    seen.add(w);
+    words.push({zh:w,pinyin:entry[0],fr:entry[1]});
+  }
+  return words;
+}
+function addNewCards(words){
+  const cards=readCards(), seen=new Set(cards.map(c=>c.zh)), added=[];
+  for(const card of words){
+    if(seen.has(card.zh))continue;
+    seen.add(card.zh);added.push(card);
+  }
+  if(added.length)writeCards([...added,...cards]);
+  return added.length;
+}
+function addWordsControl(row,zh){
+  const button=document.createElement("button");button.type="button";button.className="ghost";
+  button.textContent="Enregistrer les mots séparément";
+  const result=document.createElement("span");result.className="status";result.setAttribute("role","status");
+  button.onclick=()=>{
+    try{
+      const words=vocabularyCards(zh);
+      if(!words.length){result.textContent="Aucun mot trouvé dans le dictionnaire.";return}
+      const added=addNewCards(words);
+      renderCards();
+      result.textContent=added===0?"Ces mots sont déjà dans vos cartes.":added===1?"1 nouvelle carte de mot.":added+" nouvelles cartes de mots.";
+    }catch(e){result.textContent="Impossible d’enregistrer les cartes dans ce navigateur."}
+  };
+  row.insertBefore(button,row.firstElementChild.nextSibling);row.append(result);
 }
 function cardCsvField(value){
   let t=String(value??"");
@@ -268,10 +302,13 @@ function render(){
     }
     fr.addEventListener("input",()=>{fr.dataset.touched="1";TR.set(zh,fr.innerText.trim())});
     sec.append(h,p,fr);
-    if([...zh].some(isHz))sec.append(cardControls("Enregistrer cette phrase en carte",()=>({
-      zh,pinyin:segment(zh).map(x=>x.w?(LEX[x.w]?.[0]||x.w):(x.t||"").trim()).filter(Boolean).join(" "),
-      fr:fr.innerText.trim()
-    })));
+    if([...zh].some(isHz)){
+      const controls=cardControls("Enregistrer cette phrase en carte",()=>({
+        zh,pinyin:segment(zh).map(x=>x.w?(LEX[x.w]?.[0]||x.w):(x.t||"").trim()).filter(Boolean).join(" "),
+        fr:fr.innerText.trim()
+      }));
+      addWordsControl(controls,zh);sec.append(controls);
+    }
     panels.append(sec);
   });
 }
