@@ -18,7 +18,7 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 .don{margin-top:26px;background:var(--soft);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;font-size:.92rem}
 .qrwrap{margin:12px 0}.qrwrap img{max-width:230px;border:1px solid var(--border);border-radius:8px;background:#fff}
 .reader-title{font:normal clamp(1.45rem,5.4vw,2.5rem)/1.2 Georgia,serif;margin:0 0 10px}.reader-title span{display:inline-block}.reader-setup{margin-top:0;padding:12px 14px}.reader-setup .actions:first-child{margin:0}.reader-setup .go{min-height:44px}.reader-setup #read-help{margin:7px 0 9px;line-height:1.4;color:var(--ink)}@media(max-width:520px){main{padding-top:12px}.reader-title{margin-bottom:8px}.reader-setup{padding:10px 12px}}
-.card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.vocab-entry{padding:9px 0;border-bottom:1px solid var(--border)}.vocab-entry p{margin:4px 0;overflow-wrap:anywhere}.vocab-entry [lang]{font-size:1.2rem}.vocab-entry:last-child{border-bottom:0}.cards-link{color:var(--accent);font-size:.88rem}
+.card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.vocab-entry{padding:9px 0;border-bottom:1px solid var(--border)}.vocab-entry p{margin:4px 0;overflow-wrap:anywhere}.vocab-entry [lang]{font-size:1.2rem}.vocab-entry:last-child{border-bottom:0}.cards-link{color:var(--accent);font-size:.88rem}#cards-share[hidden]{display:none}
 </style></head><body><main><h1 class="reader-title">Liseur chinois <span lang="zh">· 中文阅读器</span></h1>
 
 <div class="panel reader-setup">
@@ -39,8 +39,8 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 
 <section class="panel" id="mes-cartes" aria-labelledby="cards-heading">
 <h2 id="cards-heading">Mes cartes de chinois</h2>
-<p class="note">Les cartes restent dans ce navigateur. Pour les transférer sur un autre appareil ou les importer dans Anki, exportez le fichier CSV.</p>
-<div class="card-actions"><button class="ghost" id="cards-export" type="button" disabled>Exporter les cartes (CSV)</button><span id="cards-status" class="status" role="status"></span></div>
+<p class="note">Les cartes restent dans ce navigateur. Pour les ajouter aussi à AnkiDroid, partagez-les, choisissez AnkiDroid s’il apparaît, puis confirmez l’import. Sinon, utilisez l’export CSV.</p>
+<div class="card-actions"><button class="ghost" id="cards-share" type="button" hidden disabled>Partager vers AnkiDroid</button><button class="ghost" id="cards-export" type="button" disabled>Exporter les cartes (CSV)</button><span id="cards-status" class="status" role="status"></span></div>
 <div id="cards-list"></div>
 <p class="note">Fonction de cartes inspirée de l’extension de Condorito.</p>
 </section>
@@ -110,7 +110,16 @@ function gloss(zh){
   return segment(zh).map(x=>x.w&&LEX[x.w]?LEX[x.w][1]:null).filter(Boolean).join(" · ");
 }
 const CARDS_KEY="alturlab-liseur-fr-cartes-v1";
-const cardsStatus=$("cards-status");
+const cardsStatus=$("cards-status"), cardsShare=$("cards-share");
+const CARD_FILENAME="cartes-chinois.csv";
+const CARD_FILE_TYPE="text/csv";
+function supportsCardShare(){
+  try{
+    return typeof navigator.share==="function" && typeof navigator.canShare==="function" &&
+      navigator.canShare({files:[new File(["#separator:Comma\n"],CARD_FILENAME,{type:CARD_FILE_TYPE})]});
+  }catch(e){return false}
+}
+cardsShare.hidden=!supportsCardShare();
 function readCards(){
   const raw=localStorage.getItem(CARDS_KEY);
   const cards=raw===null?[]:JSON.parse(raw);
@@ -122,10 +131,10 @@ function writeCards(cards){
 }
 function renderCards(){
   const list=$("cards-list");list.replaceChildren();
-  const exportButton=$("cards-export");exportButton.disabled=true;
+  const exportButton=$("cards-export");exportButton.disabled=true;cardsShare.disabled=true;
   let cards;
   try{cards=readCards()}catch(e){cardsStatus.textContent="Les cartes ne sont pas accessibles dans ce navigateur.";return}
-  exportButton.disabled=cards.length===0;
+  exportButton.disabled=cards.length===0;cardsShare.disabled=cards.length===0;
   if(!cards.length){
     const empty=document.createElement("p");empty.className="note";empty.textContent="Aucune carte enregistrée.";list.append(empty);
   }
@@ -167,13 +176,31 @@ function cardCsvField(value){
   if(/^[\t\r\n]|^\s*[=+@-]/.test(t))t="'"+t;
   return '"'+t.replace(/"/g,'""')+'"';
 }
+function cardCsv(cards){
+  const lines=["#separator:Comma","#html:false","#columns:Chinois,Pinyin,Français"];
+  for(const c of cards)lines.push([c.zh,c.pinyin,c.fr].map(cardCsvField).join(","));
+  return lines.join("\r\n")+"\r\n";
+}
+cardsShare.onclick=async()=>{
+  try{
+    const cards=readCards();if(!cards.length)return;
+    const data={files:[new File([cardCsv(cards)],CARD_FILENAME,{type:CARD_FILE_TYPE})]};
+    if(!navigator.canShare(data)){
+      cardsStatus.textContent="Partage indisponible ici. Utilisez « Exporter les cartes (CSV) ».";
+      return;
+    }
+    cardsStatus.textContent="";
+    await navigator.share(data);
+    cardsStatus.textContent="Pour ajouter les cartes, confirmez l’import dans AnkiDroid.";
+  }catch(e){
+    if(e?.name!=="AbortError")cardsStatus.textContent="Partage impossible. Utilisez « Exporter les cartes (CSV) ».";
+  }
+};
 $("cards-export").onclick=()=>{
   try{
     const cards=readCards();if(!cards.length)return;
-    const lines=["#separator:Comma","#html:false","#columns:Chinois,Pinyin,Français"];
-    for(const c of cards)lines.push([c.zh,c.pinyin,c.fr].map(cardCsvField).join(","));
-    const url=URL.createObjectURL(new Blob([lines.join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}));
-    const a=document.createElement("a");a.href=url;a.download="cartes-chinois.csv";
+    const url=URL.createObjectURL(new Blob([cardCsv(cards)],{type:CARD_FILE_TYPE+";charset=utf-8"}));
+    const a=document.createElement("a");a.href=url;a.download=CARD_FILENAME;
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
     cardsStatus.textContent="Export CSV lancé.";
   }catch(e){cardsStatus.textContent="Impossible d’exporter les cartes."}
