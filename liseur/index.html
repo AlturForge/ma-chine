@@ -21,15 +21,16 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 </style></head><body><main><h1 class="reader-title">Liseur chinois <span lang="zh">· 中文阅读器</span></h1>
 
 <div class="panel reader-setup">
-<div class="actions"><button class="go" id="btnGo" aria-describedby="read-help">🔊 Lire le texte</button><button class="ghost" id="btnStop" type="button" hidden>Arrêter</button><span class="status" id="reader-feedback" role="status"></span></div>
 <p class="note" id="read-help">Collez votre texte chinois. Touchez « Lire le texte » pour l’écouter. Le mot à mot s’affiche plus bas.</p>
 <textarea id="input" aria-label="Votre texte chinois" placeholder="Collez ou tapez un texte chinois ici…"></textarea>
+<div class="actions"><button class="go" id="btnGo" aria-describedby="read-help">🔊 Lire le texte</button><button class="ghost" id="btnStop" type="button" hidden>Arrêter</button><span class="status" id="reader-feedback" role="status"></span></div>
 <div class="actions">
 <button class="ghost" id="btnWord">Mot par mot</button>
 <button class="ghost" id="btnChar">Caractère par caractère</button>
 <button class="ghost" id="btnSave">💾 Enregistrer ce texte</button>
 <span class="status" id="status"></span>
-</div></div>
+</div>
+<div class="note" id="translation-options"><a href="#translation-note" aria-label="Détails sur la traduction des phrases">ⓘ</a></div></div>
 
 <div class="sticky" role="region" aria-label="Fiche de vocabulaire" aria-live="polite" id="detail"><p class="empty">Touchez un mot dans le texte pour ouvrir sa fiche ici.</p></div>
 
@@ -42,7 +43,7 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 <div class="don"><strong> Prix libre</strong> — le Liseur chinois est un programme gratuit d'AlturLab. S'il vous est utile, soutenez-le par un don du montant de votre choix : scannez le QR code ci-dessous (PayPal, bénéficiaire Alain Prior) ou passez par virement postal.<div class="qrwrap"><img id="qr-don" alt="QR code de don PayPal (bénéficiaire Alain Prior)" /></div>Ce lecteur peut encore évoluer : vos suggestions d'amélioration sont bienvenues et seront intégrées dans les prochaines versions. Merci !</div>
 <script src="qr.js?v=2026-11-17" defer></script>
 
-<p class="footer">Liseur chinois · Forge bilingue AlturLab · Composant du <a href="https://github.com/AlturForge/forge-bilingue" target="_blank" rel="noopener">lecteur interactif « Ma Chine »</a>. Dictionnaire : <a href="https://chine.in/mandarin/dictionnaire/CFDICT/" target="_blank" rel="noopener">CFDICT de Chine Informations</a> (55 300 entrées), données sous <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Traduction automatique indicative : cliquez sur le texte français pour le corriger.</p></main>
+<p class="footer">Liseur chinois · Forge bilingue AlturLab · Composant du <a href="https://github.com/AlturForge/forge-bilingue" target="_blank" rel="noopener">lecteur interactif « Ma Chine »</a>. Dictionnaire : <a href="https://chine.in/mandarin/dictionnaire/CFDICT/" target="_blank" rel="noopener">CFDICT de Chine Informations</a> (55 300 entrées), données sous <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. <span id="translation-note">Quand la traduction des phrases est activée, les phrases sont envoyées à MyMemory. Le texte français est modifiable.</span></p></main>
 <script>
 "use strict";
 /* Stockage sûr : localStorage si autorisé, sinon mémoire (aperçu sandboxé) */
@@ -55,7 +56,7 @@ const detail=$("detail"), panels=$("panels"), status=$("status");
 let selected=null;
 let localOnly=false;
 try{const incoming=sessionStorage.getItem("jie-reader-text");if(incoming!==null){sessionStorage.removeItem("jie-reader-text");$("input").value=incoming;localOnly=true;}}catch(e){}
-const opt=document.createElement("label");opt.className="note";const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=!localOnly;opt.append(toggle,document.createTextNode(" Traduction automatique via MyMemory (envoi des phrases au service externe)"));$("input").after(opt);toggle.onchange=()=>{localOnly=!toggle.checked;render()};
+const opt=document.createElement("label");opt.className="note";const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=!localOnly;toggle.setAttribute("aria-describedby","translation-note");opt.append(toggle,document.createTextNode(" Traduction des phrases "));$("translation-options").prepend(opt);toggle.onchange=()=>{localOnly=!toggle.checked;render()};
 
 Promise.all(Array.from({length:43},(_,i)=>fetch("lexique-"+(i+1)+".jsonl").then(r=>r.text()))).then(texts=>{
   const d={};
