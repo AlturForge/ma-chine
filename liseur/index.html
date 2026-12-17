@@ -40,8 +40,8 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 
 <section class="panel" id="mes-cartes" aria-labelledby="cards-heading">
 <h2 id="cards-heading">Mes cartes de chinois</h2>
-<p class="note">Les cartes restent dans ce navigateur. Pour les ajouter aussi à AnkiDroid, partagez-les, choisissez AnkiDroid s’il apparaît, puis confirmez l’import. Sinon, utilisez l’export CSV.</p>
-<div class="card-actions"><button class="ghost" id="cards-share" type="button" hidden disabled>Partager vers AnkiDroid</button><button class="ghost" id="cards-export" type="button" disabled>Exporter les cartes (CSV)</button><span id="cards-status" class="status" role="status"></span></div>
+<p class="note">Les cartes restent dans ce navigateur. Vous pouvez en télécharger une copie au format CSV.</p>
+<div class="card-actions"><button class="ghost" id="cards-share" type="button" hidden disabled>Partager le CSV</button><button class="ghost" id="cards-export" type="button" disabled>Exporter les cartes (CSV)</button><span id="cards-status" class="status" role="status"></span></div>
 <div id="cards-list"></div>
 <p class="note">Fonction de cartes inspirée de l’extension de <a href="https://condorito.fr/">Condorito</a>.</p>
 </section>
@@ -116,6 +116,11 @@ const CARD_FILENAME="cartes-chinois.csv";
 const CARD_FILE_TYPE="text/csv";
 function supportsCardShare(){
   try{
+    const ua=navigator.userAgent||"";
+    const data=navigator.userAgentData;
+    const android=data?.platform ? data.platform==="Android" : /\bAndroid\b/i.test(ua);
+    const mobile=typeof data?.mobile==="boolean" ? data.mobile : /\bMobile\b/i.test(ua);
+    if(!android || !mobile)return false;
     return typeof navigator.share==="function" && typeof navigator.canShare==="function" &&
       navigator.canShare({files:[new File(["#separator:Comma\n"],CARD_FILENAME,{type:CARD_FILE_TYPE})]});
   }catch(e){return false}
@@ -226,7 +231,6 @@ cardsShare.onclick=async()=>{
     }
     cardsStatus.textContent="";
     await navigator.share(data);
-    cardsStatus.textContent="Pour ajouter les cartes, confirmez l’import dans AnkiDroid.";
   }catch(e){
     if(e?.name!=="AbortError")cardsStatus.textContent="Partage impossible. Utilisez « Exporter les cartes (CSV) ».";
   }
