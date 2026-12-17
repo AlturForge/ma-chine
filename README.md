@@ -1,5 +1,15 @@
 # Ma Chine · 我的中国 — chapitre 1, lecteur interactif
 
+## Liseur chinois / Chinese Text Reader
+
+**[Ouvrir le lecteur / Open the reader](https://alturforge.github.io/ma-chine/liseur/)**
+
+Collez votre propre texte chinois. Écoutez-le en mandarin si votre appareil dispose d’une voix compatible, puis touchez les mots pour voir le pinyin et leur définition française. La traduction des phrases est facultative et modifiable.
+
+Paste any Chinese text to display it with clickable words, pinyin, and French dictionary definitions. Listen to the full text in Mandarin if your device has a compatible voice. This edition is currently in French.
+
+## Ma Chine : le premier chapitre
+
 Lecteur chinois-français du premier chapitre de « Ma Chine · 我的中国 ». Touchez/cliquez un mot chinois pour afficher son pinyin et sa définition.
 
 Version publique : sans audio enregistré, sans citation. Les textes chinois et français du chapitre 1 sont sur cette page en libre accès.
