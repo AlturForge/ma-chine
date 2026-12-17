@@ -40,8 +40,8 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 
 <section class="panel" id="my-cards" aria-labelledby="cards-heading">
 <h2 id="cards-heading">My Chinese flashcards</h2>
-<p class="note">Cards stay in this browser. To add a copy to AnkiDroid, tap Share, select AnkiDroid if it appears, then confirm the import. Otherwise, use the CSV export.</p>
-<div class="card-actions"><button class="ghost" id="cards-share" type="button" hidden disabled>Share to AnkiDroid</button><button class="ghost" id="cards-export" type="button" disabled>Export cards (CSV)</button><span id="cards-status" class="status" role="status"></span></div>
+<p class="note">Cards stay in this browser. You can export a copy as a CSV file.</p>
+<div class="card-actions"><button class="ghost" id="cards-share" type="button" hidden disabled>Share CSV</button><button class="ghost" id="cards-export" type="button" disabled>Export cards (CSV)</button><span id="cards-status" class="status" role="status"></span></div>
 <div id="cards-list"></div>
 <p class="note">Flashcards inspired by <a href="https://condorito.fr/">Condorito</a>’s browser extension.</p>
 </section>
@@ -166,6 +166,11 @@ const CARD_FILENAME="chinese-flashcards.csv";
 const CARD_FILE_TYPE="text/csv";
 function supportsCardShare(){
   try{
+    const ua=navigator.userAgent||"";
+    const data=navigator.userAgentData;
+    const android=data?.platform ? data.platform==="Android" : /\bAndroid\b/i.test(ua);
+    const mobile=typeof data?.mobile==="boolean" ? data.mobile : /\bMobile\b/i.test(ua);
+    if(!android || !mobile)return false;
     return typeof navigator.share==="function" && typeof navigator.canShare==="function" &&
       navigator.canShare({files:[new File(["#separator:Comma\n"],CARD_FILENAME,{type:CARD_FILE_TYPE})]});
   }catch(e){return false}
@@ -276,7 +281,6 @@ cardsShare.onclick=async()=>{
     }
     cardsStatus.textContent="";
     await navigator.share(data);
-    cardsStatus.textContent="To add the cards, confirm the import in AnkiDroid.";
   }catch(e){
     if(e?.name!=="AbortError")cardsStatus.textContent="Could not share the cards. Use Export cards (CSV) instead.";
   }
