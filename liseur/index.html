@@ -20,18 +20,18 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 .qrwrap{margin:12px 0}.qrwrap img{max-width:230px;border:1px solid var(--border);border-radius:8px;background:#fff}
 </style></head><body><main><header><span class="brand">Forge bilingue 中文 · Français</span><span class="tag">Lecture interactive</span></header><div class="hero"><div class="eyebrow">Liseur chinois · 中文阅读器</div><h1>Liseur chinois <span lang="zh">· 中文阅读器</span></h1><p>Collez n'importe quel texte chinois : la traduction française apparaît sous chaque phrase. Touchez un mot ou un caractère pour voir le pinyin et le sens.</p></div>
 
-<div class="sticky" role="region" aria-label="Fiche de vocabulaire" aria-live="polite" id="detail"><p class="empty">Touchez un mot dans le texte pour ouvrir sa fiche ici.</p></div>
-
-<div class="panel"><h2>Votre texte · 您的文本</h2>
-<textarea id="input" placeholder="Collez ou tapez un texte chinois ici…">你好！我很高兴认识你。今天天气很好，我们一起去公园散步吧。</textarea>
-<p class="note">Cette zone sert uniquement à coller votre texte. Après avoir touché « 📖 Lire le texte », le texte réapparaît <strong>plus bas</strong> dans les sections « 中文 · Phrase » : c'est là qu'il devient interactif (toucher un mot ou un caractère ouvre sa fiche en haut de page).</p>
+<div class="panel"><h2 id="input-title">Votre texte · 您的文本</h2>
+<div class="actions"><button class="go" id="btnGo" aria-describedby="read-help">📖 Lire le texte</button></div>
+<p class="note" id="read-help" style="margin:6px 0 10px">Collez votre texte chinois, puis touchez « Lire le texte ». Votre texte réapparaît <strong>plus bas sur la page</strong>, phrase par phrase. Touchez un mot pour voir son pinyin et son sens.</p>
+<textarea id="input" aria-labelledby="input-title" placeholder="Collez ou tapez un texte chinois ici…">你好！我很高兴认识你。今天天气很好，我们一起去公园散步吧。</textarea>
 <div class="actions">
-<button class="go" id="btnGo">📖 Lire le texte</button>
 <button class="ghost" id="btnWord">Mot par mot</button>
 <button class="ghost" id="btnChar">Caractère par caractère</button>
 <button class="ghost" id="btnSave">💾 Enregistrer ce texte</button>
 <span class="status" id="status"></span>
 </div></div>
+
+<div class="sticky" role="region" aria-label="Fiche de vocabulaire" aria-live="polite" id="detail"><p class="empty">Touchez un mot dans le texte pour ouvrir sa fiche ici.</p></div>
 
 <div id="panels"></div>
 
