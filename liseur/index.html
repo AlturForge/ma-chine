@@ -10,7 +10,6 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 .actions .ghost:hover{background:var(--soft)}
 .frline{border-top:1px solid var(--border);margin-top:14px;padding-top:12px;font:1.02rem/1.7 Georgia,serif;color:var(--ink)}
 .frline .auto{color:#2c6e4f}
-.frline .hint{display:block;font-size:.72rem;color:var(--muted);font-style:italic;font-family:system-ui}
 .frline[contenteditable="true"]:focus{outline:2px solid var(--selected);border-radius:6px}
 .saveditem{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-top:6px;font-size:.9rem}
 .saveditem .name{flex:1;color:var(--accent);cursor:pointer;font-weight:600}
@@ -147,7 +146,7 @@ function render(){
       p.append(b);
     }
     const fr=document.createElement("div");fr.className="frline";fr.setAttribute("contenteditable","true");fr.dataset.zh=zh;
-    const setFr=(txt,isAuto)=>{fr.replaceChildren();const s=document.createElement("span");s.className=isAuto?"auto":"";s.textContent=txt;fr.append(s);const hint=document.createElement("span");hint.className="hint";hint.textContent="Traduction "+(isAuto?"automatique, cliquez pour corriger.":"corrigée.");fr.append(hint)};
+    const setFr=(txt,isAuto)=>{fr.replaceChildren();const s=document.createElement("span");s.className=isAuto?"auto":"";s.textContent=txt;fr.append(s)};
     const known=TR.get(zh);
     if(known)setFr(known,false);
     else if(AUTO.get(zh))setFr(AUTO.get(zh),true);
