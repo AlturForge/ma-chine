@@ -1,0 +1,6 @@
+# Configuration du relais du Liseur chinois pour Cloudflare Workers.
+# Ce fichier dit a Cloudflare, lors d'un deploiement depuis GitHub :
+# le nom du Worker, le fichier principal, et la date de compatibilite.
+name = "relais-liseur"
+main = "relais-worker.js"
+compatibility_date = "2025-12-01"
