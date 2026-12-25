@@ -20,6 +20,24 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 .reader-title{font:normal clamp(1.45rem,5.4vw,2.5rem)/1.2 Georgia,serif;margin:0 0 10px}.reader-title span{display:inline-block}.reader-setup{margin-top:0;padding:12px 14px}.reader-setup .actions:first-child{margin:0}.reader-setup .go{min-height:44px}.reader-setup #read-help{margin:7px 0 9px;line-height:1.4;color:var(--ink)}@media(max-width:520px){main{padding-top:12px}.reader-title{margin-bottom:8px}.reader-setup{padding:10px 12px}}
 .card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.vocab-entry{padding:9px 0;border-bottom:1px solid var(--border)}.vocab-entry p{margin:4px 0;overflow-wrap:anywhere}.vocab-entry [lang]{font-size:1.2rem}.vocab-entry:last-child{border-bottom:0}.cards-link{color:var(--accent);font-size:.88rem}#cards-share[hidden]{display:none}
 .page-opens{margin:8px 0 10px;text-align:center}.page-opens img{display:inline-block;height:20px;max-width:100%;vertical-align:middle}.page-opens small{font-size:.78rem;margin-left:.45em;display:inline-block;color:var(--muted)}
+.perso-toggle{margin-top:14px}
+.perso-zone{border-top:1px dashed var(--border);margin-top:10px;padding-top:12px}
+.perso-zone h3{font-size:.85rem;letter-spacing:.05em;text-transform:uppercase;margin:16px 0 4px;color:var(--accent)}
+.perso-zone h3:first-of-type{margin-top:4px}
+.perso-zone label{display:block;font-size:.9rem;font-weight:600;margin-top:9px}
+.perso-zone input[type="text"],.perso-zone input[type="password"],.perso-zone input[type="url"]{width:100%;font:inherit;font-weight:400;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--ink);margin-top:4px}
+.checkline{display:flex;gap:8px;align-items:center;font-size:.9rem;font-weight:400}
+.perso-zone .checkline{margin-top:10px}
+.chat-log{display:flex;flex-direction:column;gap:14px;margin:10px 0 14px}
+.chat-msg{max-width:94%;border-radius:12px;padding:10px 14px}
+.chat-msg.ai{background:var(--soft);border:1px solid var(--border);align-self:flex-start}
+.chat-msg.me{background:var(--card);border:1px solid var(--accent);align-self:flex-end}
+.chat-msg .who{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
+.chat-msg .chinese{font-size:clamp(1.3rem,4vw,1.65rem);line-height:2.1;margin:0}
+.chat-msg .plain{font-size:1.25rem;line-height:1.7;margin:0}
+.chat-py{font-size:.95rem;color:var(--accent);margin:4px 0 0;line-height:1.5}
+.chat-badge{font-size:.75rem;color:var(--muted);border:1px dashed var(--border);border-radius:6px;padding:2px 8px}
+#chat-input{min-height:70px;font-size:1.2rem}
 </style></head><body><main><h1 class="reader-title">Liseur chinois <span lang="zh">· 中文阅读器</span></h1>
 
 <div class="panel reader-setup">
@@ -43,7 +61,33 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 <p class="note">Les cartes restent dans ce navigateur. Vous pouvez en télécharger une copie au format CSV.</p>
 <div class="card-actions"><button class="ghost" id="cards-share" type="button" hidden disabled>Partager le CSV</button><button class="ghost" id="cards-export" type="button" disabled>Exporter les cartes (CSV)</button><span id="cards-status" class="status" role="status"></span></div>
 <div id="cards-list"></div>
+<button class="ghost perso-toggle" id="perso-toggle" type="button" aria-expanded="false">🔒 Fonctions personnelles (synchro, discussion)</button>
+<div class="perso-zone" id="perso-zone" hidden>
+<p class="note">Ces fonctions sont <strong>personnelles</strong> : elles ne s’activent que sur les appareils où vous avez saisi vos codes, gardés dans ce navigateur. Rien n’apparaît pour les visiteurs du lecteur public.</p>
+<h3>Synchronisation des cartes (GitHub)</h3>
+<label>Dépôt privé de données<input type="text" id="sync-depot" placeholder="AlturForge/liseur-donnees" autocomplete="off" spellcheck="false"></label>
+<label>Nom du fichier de cartes<input type="text" id="sync-fichier" placeholder="cartes-fr.json" autocomplete="off" spellcheck="false"></label>
+<label>Jeton GitHub (limité à ce seul dépôt)<input type="password" id="sync-jeton" placeholder="github_pat_…" autocomplete="off"></label>
+<label class="checkline"><input type="checkbox" id="sync-demo"> Mode démo : simuler GitHub sur cet appareil (aucun envoi réel)</label>
+<div class="card-actions"><button class="ghost" id="sync-save" type="button">Enregistrer les réglages de synchro</button><button class="ghost" id="sync-now" type="button">Synchroniser maintenant</button><span class="status" id="sync-status" role="status"></span></div>
+<h3>Discussion en mandarin (relais personnel)</h3>
+<label>Adresse du relais<input type="url" id="chat-relais" placeholder="https://votre-relais.exemple/discussion" autocomplete="off" spellcheck="false"></label>
+<label>Code personnel<input type="password" id="chat-code" placeholder="Votre code personnel" autocomplete="off"></label>
+<label class="checkline"><input type="checkbox" id="chat-demo"> Mode démo : réponses simulées, sans relais (pour essayer l’interface)</label>
+<div class="card-actions"><button class="ghost" id="chat-activate" type="button">Activer la discussion</button><button class="ghost" id="chat-deactivate" type="button">Désactiver</button><span class="status" id="chat-activate-status" role="status"></span></div>
+<p class="note">La discussion n’apparaît sur cet appareil qu’une fois activée ici. Le relais vérifie votre code personnel à chaque appel : aucun visiteur ne peut l’utiliser ni consommer votre quota.</p>
+</div>
+
 <p class="note">Fonction de cartes inspirée de l’extension de <a href="https://condorito.fr/">Condorito</a>.</p>
+</section>
+
+<section class="panel" id="discussion" aria-labelledby="chat-heading" hidden>
+<h2 id="chat-heading">Discussion en mandarin · 聊天</h2>
+<p class="note">Discutez en chinois : touchez un mot des réponses pour ouvrir sa fiche (ci-dessus) et l’enregistrer en carte. Pour dicter en mandarin, utilisez le micro de votre clavier. La conversation n’est enregistrée nulle part : elle disparaît quand vous effacez ou fermez la page.</p>
+<div class="card-actions"><span class="chat-badge" id="chat-badge" hidden>Mode démo — réponses simulées</span><label class="checkline"><input type="checkbox" id="chat-show-pinyin" checked> Afficher le pinyin des réponses</label><button class="ghost" id="chat-clear" type="button">Effacer la discussion</button></div>
+<div class="chat-log" id="chat-log" aria-live="polite"></div>
+<textarea id="chat-input" lang="zh-CN" aria-label="Votre message en chinois" placeholder="Écrivez ou dictez en chinois… Par exemple : 你好！"></textarea>
+<div class="actions"><button class="go" id="chat-send" type="button">Envoyer</button><span class="status" id="chat-status" role="status"></span></div>
 </section>
 
 <div class="panel"><h2>Mes textes enregistrés · 我的文本</h2>
@@ -407,3 +451,275 @@ $("btnSave").onclick=()=>{
 renderSaved();
 renderCards();
 </script></body></html>
+<script>
+"use strict";
+/* ===== Fonctions PERSONNELLES du liseur : synchro GitHub des cartes,
+   discussion en mandarin via relais, chargement par lien ?texte=.
+   Rien de tout cela n'apparaît pour un visiteur : tout s'active uniquement
+   avec les codes/jetons saisis sur l'appareil et gardés dans ce navigateur.
+   Le stockage local reste la source de vérité ; tout marche hors-ligne. */
+(function(){
+const $id=id=>document.getElementById(id);
+const SYNC_KEY="alturlab-liseur-fr-synchro-v1";
+const META_KEY="alturlab-liseur-fr-cartes-meta-v1";
+const CHAT_KEY="alturlab-liseur-fr-discussion-v1";
+const DEMO_DISTANT_KEY="alturlab-liseur-fr-synchro-demo-distant-v1";
+
+/* ---------- 3. Chargement d'un texte par lien : ?texte=… ---------- */
+try{
+  const params=new URLSearchParams(location.search);
+  const recu=params.get("texte");
+  if(recu){
+    $id("input").value=recu;
+    params.delete("texte");
+    const reste=params.toString();
+    history.replaceState(null,"",location.pathname+(reste?"?"+reste:"")+location.hash);
+    const iv=setInterval(()=>{if(typeof LEX!=="undefined"&&LEX){render();clearInterval(iv);}},300);
+    setTimeout(()=>clearInterval(iv),20000);
+  }
+}catch(e){}
+
+/* ---------- Utilitaires ---------- */
+function hashCarte(c){const s=c.zh+"|"+c.pinyin+"|"+c.fr;let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0}return h}
+function encodeB64(str){const bytes=new TextEncoder().encode(str);let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin)}
+function decodeB64(b64){const bin=atob(b64);const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));return new TextDecoder().decode(bytes)}
+
+/* ---------- 1. Synchronisation des cartes via GitHub ---------- */
+function lireCfgSync(){
+  let c={};try{c=JSON.parse(store.getItem(SYNC_KEY)||"{}")||{}}catch(e){}
+  return{depot:String(c.depot||"AlturForge/liseur-donnees").trim(),fichier:String(c.fichier||"cartes-fr.json").trim(),jeton:String(c.jeton||"").trim(),demo:!!c.demo};
+}
+function ecrireCfgSync(c){try{store.setItem(SYNC_KEY,JSON.stringify(c))}catch(e){}}
+function lireMeta(){
+  try{const m=JSON.parse(store.getItem(META_KEY)||"null");if(m&&m.dates&&Array.isArray(m.supprimes))return m}catch(e){}
+  return{dates:{},supprimes:[]};
+}
+function ecrireMeta(m){try{store.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
+
+/* État local : cartes + dates (ajout/modification) + suppressions,
+   détectés par comparaison avec le dernier état connu (aucune modification
+   du code existant des cartes n'est nécessaire). */
+function etatLocal(){
+  let cards=[];try{cards=readCards()}catch(e){}
+  const meta=lireMeta(),now=Date.now(),present=new Set();let dirty=false;
+  for(const c of cards){
+    present.add(c.zh);const h=hashCarte(c),d=meta.dates[c.zh];
+    if(!d){meta.dates[c.zh]={a:now,m:now,h};dirty=true}
+    else if(d.h!==h){d.m=now;d.h=h;dirty=true}
+  }
+  for(const zh of Object.keys(meta.dates)){
+    if(!present.has(zh)){
+      if(!meta.supprimes.some(s=>s.zh===zh))meta.supprimes.push({zh,d:now});
+      delete meta.dates[zh];dirty=true;
+    }
+  }
+  if(dirty)ecrireMeta(meta);
+  return{cards,meta};
+}
+/* Fusion : union sur zh, la version la plus récemment modifiée gagne,
+   une suppression plus récente que la carte l'emporte. */
+function fusionner(localCards,localMeta,distant){
+  const parZh=new Map();
+  const considerer=(c,a,m)=>{
+    const ex=parZh.get(c.zh);
+    if(!ex||m>ex.m)parZh.set(c.zh,{zh:c.zh,pinyin:c.pinyin,fr:c.fr,a:ex?Math.min(ex.a,a):a,m});
+  };
+  for(const c of (distant&&distant.cartes)||[])considerer(c,c.a||c.m||0,c.m||0);
+  for(const c of localCards){const d=localMeta.dates[c.zh]||{a:0,m:0};considerer(c,d.a||d.m||0,d.m||0)}
+  const suppr=new Map();
+  for(const s of (distant&&distant.supprimes)||[])suppr.set(s.zh,Math.max(suppr.get(s.zh)||0,s.d||0));
+  for(const s of localMeta.supprimes)suppr.set(s.zh,Math.max(suppr.get(s.zh)||0,s.d||0));
+  const cartes=[];
+  for(const c of parZh.values()){const d=suppr.get(c.zh);if(d!==undefined&&d>=c.m)continue;cartes.push(c)}
+  cartes.sort((x,y)=>(y.a-x.a)||(y.m-x.m));
+  return{cartes,supprimes:[...suppr.entries()].map(([zh,d])=>({zh,d}))};
+}
+function appliquerFusion(f){
+  const cards=f.cartes.map(c=>({zh:c.zh,pinyin:c.pinyin,fr:c.fr}));
+  let actuel=[];try{actuel=readCards()}catch(e){}
+  if(JSON.stringify(actuel)!==JSON.stringify(cards)){writeCards(cards);renderCards()}
+  const meta={dates:{},supprimes:f.supprimes};
+  for(const c of f.cartes)meta.dates[c.zh]={a:c.a,m:c.m,h:hashCarte(c)};
+  if(JSON.stringify(lireMeta())!==JSON.stringify(meta))ecrireMeta(meta);
+}
+function entetesGitHub(cfg){return{Authorization:"Bearer "+cfg.jeton,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}}
+function urlFichier(cfg){return "https://api.github.com/repos/"+cfg.depot.split("/").map(encodeURIComponent).join("/")+"/contents/"+cfg.fichier.split("/").map(encodeURIComponent).join("/")}
+async function distantLire(cfg){
+  if(cfg.demo){
+    const brut=store.getItem(DEMO_DISTANT_KEY);
+    return{data:brut?JSON.parse(brut):{cartes:[],supprimes:[]},sha:null};
+  }
+  const r=await fetch(urlFichier(cfg),{headers:entetesGitHub(cfg)});
+  if(r.status===404)return{data:{cartes:[],supprimes:[]},sha:null};
+  if(!r.ok)throw new Error("GitHub "+r.status);
+  const j=await r.json();
+  return{data:JSON.parse(decodeB64(String(j.content||"").replace(/\n/g,""))),sha:j.sha};
+}
+async function distantEcrire(cfg,data,sha){
+  if(cfg.demo){store.setItem(DEMO_DISTANT_KEY,JSON.stringify(data));return}
+  const corps={message:"Synchro des cartes du liseur",content:encodeB64(JSON.stringify(data,null,1))};
+  if(sha)corps.sha=sha;
+  const r=await fetch(urlFichier(cfg),{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},entetesGitHub(cfg)),body:JSON.stringify(corps)});
+  if(r.status===409||r.status===422){const e=new Error("conflit");e.conflit=true;throw e}
+  if(!r.ok)throw new Error("GitHub "+r.status);
+}
+let syncEnCours=false,syncEnAttente=false,syncTimer=null;
+function majStatutSync(t){const el=$id("sync-status");if(el)el.textContent=t}
+async function synchroniser(manuel){
+  const cfg=lireCfgSync();
+  if(!cfg.demo&&!cfg.jeton){if(manuel)majStatutSync("Renseignez d’abord le jeton GitHub (ou cochez le mode démo).");return}
+  if(syncEnCours){syncEnAttente=true;return}
+  syncEnCours=true;majStatutSync("Synchronisation…");
+  try{
+    for(let essai=0;essai<2;essai++){
+      const local=etatLocal();
+      const dist=await distantLire(cfg);
+      const f=fusionner(local.cards,local.meta,dist.data);
+      appliquerFusion(f);
+      const aEcrire={cartes:f.cartes,supprimes:f.supprimes};
+      const distantActuel={cartes:(dist.data&&dist.data.cartes)||[],supprimes:(dist.data&&dist.data.supprimes)||[]};
+      if(JSON.stringify(aEcrire)!==JSON.stringify(distantActuel)){
+        try{await distantEcrire(cfg,aEcrire,dist.sha)}
+        catch(e){if(e.conflit&&essai===0)continue;throw e}
+      }
+      break;
+    }
+    majStatutSync("À jour · "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}));
+  }catch(e){
+    majStatutSync(navigator.onLine===false?"En attente de connexion — vos cartes restent sur l’appareil.":"Synchro impossible pour le moment — vos cartes restent sur l’appareil.");
+  }finally{
+    syncEnCours=false;
+    if(syncEnAttente){syncEnAttente=false;setTimeout(()=>synchroniser(false),600)}
+  }
+}
+function planifierSync(){if(syncTimer)clearTimeout(syncTimer);syncTimer=setTimeout(()=>synchroniser(false),2500)}
+/* Toute modification des cartes (le code existant repasse toujours par
+   renderCards) programme une synchro — sans jamais la bloquer. */
+try{const rendreOriginal=renderCards;renderCards=function(){rendreOriginal();planifierSync()}}catch(e){}
+
+/* ---------- Zone personnelle : ouverture et réglages ---------- */
+const zone=$id("perso-zone"),bascule=$id("perso-toggle");
+if(bascule&&zone)bascule.onclick=()=>{const ouvert=zone.hidden;zone.hidden=!ouvert;bascule.setAttribute("aria-expanded",String(ouvert))};
+function remplirReglages(){
+  const s=lireCfgSync(),c=lireCfgChat();
+  if($id("sync-depot"))$id("sync-depot").value=s.depot;
+  if($id("sync-fichier"))$id("sync-fichier").value=s.fichier;
+  if($id("sync-jeton"))$id("sync-jeton").value=s.jeton;
+  if($id("sync-demo"))$id("sync-demo").checked=s.demo;
+  if($id("chat-relais"))$id("chat-relais").value=c.relais||"";
+  if($id("chat-code"))$id("chat-code").value=c.code||"";
+  if($id("chat-demo"))$id("chat-demo").checked=!!c.demo;
+}
+if($id("sync-save"))$id("sync-save").onclick=()=>{
+  ecrireCfgSync({depot:$id("sync-depot").value,fichier:$id("sync-fichier").value,jeton:$id("sync-jeton").value,demo:$id("sync-demo").checked});
+  majStatutSync("Réglages enregistrés sur cet appareil.");
+  synchroniser(false);
+};
+if($id("sync-now"))$id("sync-now").onclick=()=>synchroniser(true);
+
+/* ---------- 2. Discussion en mandarin via relais personnel ---------- */
+function lireCfgChat(){
+  let c={};try{c=JSON.parse(store.getItem(CHAT_KEY)||"{}")||{}}catch(e){}
+  return{relais:String(c.relais||"").trim(),code:String(c.code||""),demo:!!c.demo};
+}
+const messagesChat=[],historiqueChat=[];
+function majVisibiliteChat(){
+  const cfg=lireCfgChat(),actif=cfg.demo||(cfg.relais&&cfg.code);
+  if($id("discussion"))$id("discussion").hidden=!actif;
+  if($id("chat-badge"))$id("chat-badge").hidden=!cfg.demo;
+}
+function construireMots(p,texte){
+  if(typeof LEX==="undefined"||!LEX){p.append(document.createTextNode(texte));return}
+  for(const x of segment(texte)){
+    if(x.t!==undefined){p.append(document.createTextNode(x.t));continue}
+    const b=document.createElement("button");b.type="button";b.className="word";b.textContent=x.w;
+    b.setAttribute("aria-label",x.w+" : afficher la fiche");
+    if(LEX[x.w]){const py=document.createElement("span");py.className="pinyin";py.textContent=LEX[x.w][0];b.appendChild(py)}
+    b.addEventListener("click",ev=>{ev.stopPropagation();choose(x.w,b);speak(x.w)});
+    p.append(b);
+  }
+}
+function pinyinPhrase(texte){
+  if(typeof LEX==="undefined"||!LEX)return"";
+  return segment(texte).map(x=>x.w?(LEX[x.w]?LEX[x.w][0]:x.w):"").filter(Boolean).join(" ");
+}
+function rendreChat(){
+  const log=$id("chat-log");if(!log)return;log.replaceChildren();
+  for(const m of messagesChat){
+    const div=document.createElement("div");div.className="chat-msg "+(m.role==="user"?"me":"ai");
+    const who=document.createElement("p");who.className="who";who.textContent=m.role==="user"?"Vous · 你":"Interlocuteur · 中文";
+    div.append(who);
+    if(m.role==="user"){
+      const p=document.createElement("p");p.className="plain";p.lang="zh-CN";p.textContent=m.texte;div.append(p);
+    }else{
+      const p=document.createElement("p");p.className="chinese";p.lang="zh-CN";construireMots(p,m.texte);div.append(p);
+      const casePinyin=$id("chat-show-pinyin");
+      if(casePinyin&&casePinyin.checked){const py=pinyinPhrase(m.texte);if(py){const pp=document.createElement("p");pp.className="chat-py";pp.textContent=py;div.append(pp)}}
+    }
+    log.append(div);
+  }
+}
+const DEMO_REPONSES=["你好！我们一起练习中文。","今天天气很好。","我喜欢喝茶。你喜欢喝什么？","我的花园很漂亮。","我们慢慢说，好吗？","学习中文很有意思。"];
+let demoIdx=0;
+function demoReponse(texte){
+  if(/茶/.test(texte))return "我喜欢喝茶。茶很好喝。";
+  if(/学/.test(texte))return "学习中文很有意思。我们一起慢慢学。";
+  if(/吗[？?？]\s*$/.test(texte.trim())||/吗/.test(texte))return "我很好，谢谢。你呢？";
+  const r=DEMO_REPONSES[demoIdx%DEMO_REPONSES.length];demoIdx++;return r;
+}
+function majStatutChat(t){const el=$id("chat-status");if(el)el.textContent=t}
+async function envoyerMessage(){
+  const ta=$id("chat-input"),texte=ta.value.trim();if(!texte)return;
+  ta.value="";
+  messagesChat.push({role:"user",texte});historiqueChat.push({role:"user",content:texte});
+  rendreChat();
+  const cfg=lireCfgChat();majStatutChat("Réponse en cours…");
+  try{
+    let rep;
+    if(cfg.demo){
+      await new Promise(r=>setTimeout(r,500));
+      rep=demoReponse(texte);
+    }else{
+      const r=await fetch(cfg.relais,{method:"POST",headers:{"Content-Type":"application/json","X-Code-Personnel":cfg.code},body:JSON.stringify({code:cfg.code,messages:historiqueChat.slice(-12)})});
+      if(r.status===401)throw new Error("code");
+      if(!r.ok)throw new Error("relais "+r.status);
+      const j=await r.json();
+      rep=j.reponse||j.reply||(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||"";
+      if(!rep)throw new Error("vide");
+    }
+    historiqueChat.push({role:"assistant",content:rep});
+    messagesChat.push({role:"assistant",texte:rep});
+    rendreChat();majStatutChat("");
+  }catch(e){
+    majStatutChat(e&&e.message==="code"?"Le relais a refusé le code personnel. Vérifiez-le dans les fonctions personnelles.":"Discussion momentanément indisponible — réessayez dans un instant.");
+  }
+}
+if($id("chat-send"))$id("chat-send").onclick=envoyerMessage;
+if($id("chat-input"))$id("chat-input").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey){ev.preventDefault();envoyerMessage()}});
+if($id("chat-clear"))$id("chat-clear").onclick=()=>{messagesChat.length=0;historiqueChat.length=0;rendreChat();majStatutChat("Discussion effacée.")};
+if($id("chat-show-pinyin"))$id("chat-show-pinyin").onchange=rendreChat;
+if($id("chat-activate"))$id("chat-activate").onclick=()=>{
+  const cfg={relais:$id("chat-relais").value.trim(),code:$id("chat-code").value,demo:$id("chat-demo").checked};
+  if(!cfg.demo&&(!cfg.relais||!cfg.code)){$id("chat-activate-status").textContent="Renseignez l’adresse du relais et votre code personnel (ou cochez le mode démo).";return}
+  try{store.setItem(CHAT_KEY,JSON.stringify(cfg))}catch(e){}
+  majVisibiliteChat();
+  $id("chat-activate-status").textContent="Discussion activée sur cet appareil.";
+};
+if($id("chat-deactivate"))$id("chat-deactivate").onclick=()=>{
+  try{store.removeItem(CHAT_KEY)}catch(e){}
+  messagesChat.length=0;historiqueChat.length=0;rendreChat();majVisibiliteChat();
+  $id("chat-activate-status").textContent="Discussion désactivée sur cet appareil.";
+};
+
+/* ---------- Démarrage ---------- */
+remplirReglages();
+majVisibiliteChat();
+const ivLex=setInterval(()=>{if(typeof LEX!=="undefined"&&LEX){rendreChat();clearInterval(ivLex)}},400);
+setTimeout(()=>clearInterval(ivLex),20000);
+window.addEventListener("online",()=>synchroniser(false));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)synchroniser(false)});
+setTimeout(()=>synchroniser(false),1500);
+setInterval(()=>{if(!document.hidden)synchroniser(false)},120000);
+})();
+</script>
+</body></html>
