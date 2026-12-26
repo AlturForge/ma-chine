@@ -51,10 +51,27 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 <span class="status" id="status"></span>
 </div>
 <div class="note" id="translation-options"><a href="#translation-note" aria-label="Détails sur la traduction des phrases">ⓘ</a> · <a class="cards-link" href="#mes-cartes">Mes cartes</a></div></div>
+<div id="panels"></div>
 
 <div class="sticky" role="region" aria-label="Fiche de vocabulaire" aria-live="polite" id="detail"><p class="empty">Touchez un mot dans le texte pour ouvrir sa fiche ici.</p></div>
 
-<div id="panels"></div>
+<div class="perso-zone chat-activation-zone" id="chat-activation-zone" hidden>
+<h3>Discussion en mandarin (relais personnel)</h3>
+<label>Adresse du relais<input type="url" id="chat-relais" placeholder="https://votre-relais.exemple/discussion" autocomplete="off" spellcheck="false"></label>
+<label>Code personnel<input type="password" id="chat-code" placeholder="Votre code personnel" autocomplete="off"></label>
+<label class="checkline"><input type="checkbox" id="chat-demo"> Mode démo : réponses simulées, sans relais (pour essayer l’interface)</label>
+<div class="card-actions"><button class="ghost" id="chat-activate" type="button">Activer la discussion</button><button class="ghost" id="chat-deactivate" type="button">Désactiver</button><span class="status" id="chat-activate-status" role="status"></span></div>
+<p class="note">La discussion n’apparaît sur cet appareil qu’une fois activée ici. Le relais vérifie votre code personnel à chaque appel : aucun visiteur ne peut l’utiliser ni consommer votre quota.</p>
+</div>
+
+<section class="panel" id="discussion" aria-labelledby="chat-heading" hidden>
+<h2 id="chat-heading">Discussion en mandarin · 聊天</h2>
+<p class="note">Discutez en chinois : touchez un mot de vos messages ou des réponses pour ouvrir sa fiche (ci-dessus) et l’enregistrer en carte. Pour dicter en mandarin, utilisez le micro de votre clavier. La conversation n’est enregistrée nulle part : elle disparaît quand vous effacez ou fermez la page.</p>
+<div class="card-actions"><span class="chat-badge" id="chat-badge" hidden>Mode démo — réponses simulées</span><label class="checkline"><input type="checkbox" id="chat-show-pinyin" checked> Afficher le pinyin des réponses</label><button class="ghost" id="chat-clear" type="button">Effacer la discussion</button></div>
+<div class="chat-log" id="chat-log" aria-live="polite"></div>
+<textarea id="chat-input" lang="zh-CN" aria-label="Votre message en chinois" placeholder="Écrivez ou dictez en chinois… Par exemple : 你好！"></textarea>
+<div class="actions"><button class="go" id="chat-send" type="button">Envoyer</button><span class="status" id="chat-status" role="status"></span></div>
+</section>
 
 <section class="panel" id="mes-cartes" aria-labelledby="cards-heading">
 <h2 id="cards-heading">Mes cartes de chinois</h2>
@@ -70,26 +87,11 @@ textarea{width:100%;min-height:110px;font:1.05rem/1.6 "Noto Sans","Microsoft YaH
 <label>Jeton GitHub (limité à ce seul dépôt)<input type="password" id="sync-jeton" placeholder="github_pat_…" autocomplete="off"></label>
 <label class="checkline"><input type="checkbox" id="sync-demo"> Mode démo : simuler GitHub sur cet appareil (aucun envoi réel)</label>
 <div class="card-actions"><button class="ghost" id="sync-save" type="button">Enregistrer les réglages de synchro</button><button class="ghost" id="sync-now" type="button">Synchroniser maintenant</button><span class="status" id="sync-status" role="status"></span></div>
-<h3>Discussion en mandarin (relais personnel)</h3>
-<label>Adresse du relais<input type="url" id="chat-relais" placeholder="https://votre-relais.exemple/discussion" autocomplete="off" spellcheck="false"></label>
-<label>Code personnel<input type="password" id="chat-code" placeholder="Votre code personnel" autocomplete="off"></label>
-<label class="checkline"><input type="checkbox" id="chat-demo"> Mode démo : réponses simulées, sans relais (pour essayer l’interface)</label>
-<div class="card-actions"><button class="ghost" id="chat-activate" type="button">Activer la discussion</button><button class="ghost" id="chat-deactivate" type="button">Désactiver</button><span class="status" id="chat-activate-status" role="status"></span></div>
-<p class="note">La discussion n’apparaît sur cet appareil qu’une fois activée ici. Le relais vérifie votre code personnel à chaque appel : aucun visiteur ne peut l’utiliser ni consommer votre quota.</p>
+
 </div>
 
 <p class="note">Fonction de cartes inspirée de l’extension de <a href="https://condorito.fr/">Condorito</a>.</p>
 </section>
-
-<section class="panel" id="discussion" aria-labelledby="chat-heading" hidden>
-<h2 id="chat-heading">Discussion en mandarin · 聊天</h2>
-<p class="note">Discutez en chinois : touchez un mot des réponses pour ouvrir sa fiche (ci-dessus) et l’enregistrer en carte. Pour dicter en mandarin, utilisez le micro de votre clavier. La conversation n’est enregistrée nulle part : elle disparaît quand vous effacez ou fermez la page.</p>
-<div class="card-actions"><span class="chat-badge" id="chat-badge" hidden>Mode démo — réponses simulées</span><label class="checkline"><input type="checkbox" id="chat-show-pinyin" checked> Afficher le pinyin des réponses</label><button class="ghost" id="chat-clear" type="button">Effacer la discussion</button></div>
-<div class="chat-log" id="chat-log" aria-live="polite"></div>
-<textarea id="chat-input" lang="zh-CN" aria-label="Votre message en chinois" placeholder="Écrivez ou dictez en chinois… Par exemple : 你好！"></textarea>
-<div class="actions"><button class="go" id="chat-send" type="button">Envoyer</button><span class="status" id="chat-status" role="status"></span></div>
-</section>
-
 <div class="panel"><h2>Mes textes enregistrés · 我的文本</h2>
 <p class="note">Enregistrés sur votre appareil (stockage local du navigateur) : aucun compte, aucun envoi de vos textes.</p>
 <div id="savedList"></div></div>
@@ -599,8 +601,8 @@ function planifierSync(){if(syncTimer)clearTimeout(syncTimer);syncTimer=setTimeo
 try{const rendreOriginal=renderCards;renderCards=function(){rendreOriginal();planifierSync()}}catch(e){}
 
 /* ---------- Zone personnelle : ouverture et réglages ---------- */
-const zone=$id("perso-zone"),bascule=$id("perso-toggle");
-if(bascule&&zone)bascule.onclick=()=>{const ouvert=zone.hidden;zone.hidden=!ouvert;bascule.setAttribute("aria-expanded",String(ouvert))};
+const zone=$id("perso-zone"),bascule=$id("perso-toggle"),zoneChat=$id("chat-activation-zone");
+if(bascule&&zone)bascule.onclick=()=>{const ouvert=zone.hidden;zone.hidden=!ouvert;if(zoneChat)zoneChat.hidden=!ouvert;bascule.setAttribute("aria-expanded",String(ouvert))};
 function remplirReglages(){
   const s=lireCfgSync(),c=lireCfgChat();
   if($id("sync-depot"))$id("sync-depot").value=s.depot;
@@ -651,7 +653,7 @@ function rendreChat(){
     const who=document.createElement("p");who.className="who";who.textContent=m.role==="user"?"Vous · 你":"Interlocuteur · 中文";
     div.append(who);
     if(m.role==="user"){
-      const p=document.createElement("p");p.className="plain";p.lang="zh-CN";p.textContent=m.texte;div.append(p);
+      const p=document.createElement("p");p.className="chinese";p.lang="zh-CN";construireMots(p,m.texte);div.append(p);
     }else{
       const p=document.createElement("p");p.className="chinese";p.lang="zh-CN";construireMots(p,m.texte);div.append(p);
       const casePinyin=$id("chat-show-pinyin");
