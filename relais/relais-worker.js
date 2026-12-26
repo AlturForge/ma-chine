@@ -15,10 +15,13 @@
    public ne peut donc utiliser ce relais ni consommer le quota payant.
    La conversation est éphémère : le relais ne stocke rien.
 
-   Les deux secrets se règlent dans le tableau de bord Cloudflare
+   Les secrets se règlent dans le tableau de bord Cloudflare
    (Worker → Settings → Variables and Secrets), JAMAIS dans ce code :
      CODE_PERSONNEL  le code choisi par Altur ; c'est celui qu'il saisit
                      dans le liseur, sur chacun de ses appareils.
+     CODE_INVITE     (optionnel) un second code, pour un invité ; il est
+                     accepté au même titre que CODE_PERSONNEL et peut
+                     être retiré sans changer le code d'Altur.
      CLE_API         la clé du service de langue (Mistral).
                      (CLE_MISTRAL est accepté comme synonyme.)
 
@@ -119,6 +122,7 @@ async function appelerModele(messages, cle) {
 export default {
   async fetch(requete, env) {
     const codeAttendu = String((env && env.CODE_PERSONNEL) || "").trim();
+    const codeInvite = String((env && env.CODE_INVITE) || "").trim();
     const cle = String((env && (env.CLE_API || env.CLE_MISTRAL)) || "").trim();
 
     if (requete.method === "OPTIONS") {
@@ -155,7 +159,9 @@ export default {
       catch (e) { return reponseJson(400, { erreur: "JSON illisible" }); }
 
       const code = requete.headers.get("x-code-personnel") || recu.code;
-      if (!(await codeValide(code, codeAttendu))) {
+      const codeAccepte = (await codeValide(code, codeAttendu)) ||
+        (codeInvite && await codeValide(code, codeInvite));
+      if (!codeAccepte) {
         return reponseJson(401, { erreur: "code personnel invalide" });
       }
       const messages = nettoyerMessages(recu.messages);
