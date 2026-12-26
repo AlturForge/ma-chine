@@ -315,6 +315,7 @@ function speak(t){
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(t.replace(/[。！？，、；]/g," "));
     u.lang="zh-CN";
+    u.rate=0.78;
     const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith("zh"));
     if(v)u.voice=v;
     speechSynthesis.speak(u);
@@ -398,7 +399,7 @@ function readAloud(){
     const utterance=new SpeechSynthesisUtterance(parts[next++]);
     if(voice)utterance.voice=voice;
     utterance.lang=voice?.lang||"zh-CN";
-    utterance.rate=0.90;
+    utterance.rate=0.85;
     utterance.onstart=()=>{if(id===readingId)readFeedback.textContent="Lecture en cours…";};
     utterance.onend=playNext;
     utterance.onerror=(event)=>{
